@@ -5,8 +5,10 @@ const gameScreen = document.getElementById('game-screen');
 const gameOverScreen = document.getElementById('game-over-screen');
 const startBtn = document.getElementById('start-btn');
 const mainMenuBtn = document.getElementById('main-menu-btn'); 
-const cat = document.getElementById('cat');
-const catShadow = document.getElementById('cat-shadow');
+// 👇 注意：这里必须改成 let，因为我们要动态替换它
+let cat = document.getElementById('cat');
+let catShadow = document.getElementById('cat-shadow');
+
 const scoreDisplay = document.getElementById('score');
 const hpDisplay = document.getElementById('hp');
 const finalScoreDisplay = document.getElementById('final-score');
@@ -40,7 +42,6 @@ const unlockedCatImg = document.getElementById('unlocked-cat-img');
 const unlockMessage = document.getElementById('unlock-message');
 const nextUnlockInfo = document.getElementById('next-unlock-info');
 
-// 新增的音量和最高分 UI
 const highScoreDisplay = document.getElementById('high-score-display');
 const muteBtn = document.getElementById('mute-btn');
 const volumeSlider = document.getElementById('volume-slider');
@@ -60,6 +61,7 @@ let handLandmarker = null;
 let webcamRunning = false;
 let lastVideoTime = -1;
 let lastDetectionTime = 0; 
+let cameraTimer = null; 
 
 const totalSkins = 9;
 let highestScore = parseInt(localStorage.getItem('mahuHighScore')) || 0;
@@ -70,14 +72,12 @@ if (selectedSkinLevel > maxUnlockedLevel) {
     selectedSkinLevel = maxUnlockedLevel;
 }
 
-// 音量相关状态
 let isMuted = localStorage.getItem('mahuMuted') === 'true';
 let savedVolume = parseFloat(localStorage.getItem('mahuVolume')) || 0.5;
 
 function updateMainCat() {
-    cat.src = `assets/cats/cat${selectedSkinLevel}.png`;
+    if (cat) cat.src = `assets/cats/cat${selectedSkinLevel}.png`;
     highScoreDisplay.innerText = `Best Score: ${highestScore}`;
-    
     volumeSlider.value = savedVolume;
     muteBtn.innerText = isMuted || savedVolume === 0 ? '🔇' : '🔊';
 }
@@ -91,7 +91,6 @@ const sounds = {
     button: new Audio('assets/button.mp3')
 };
 
-// 音量控制函数
 function updateVolume() {
     Object.values(sounds).forEach(sound => {
         sound.volume = isMuted ? 0 : savedVolume;
@@ -129,15 +128,39 @@ function startGame() {
     combo = 1;
     isFrozen = false;
     
-    updateMainCat();
     scoreDisplay.innerText = score;
     hpDisplay.innerText = hp;
-    updateCatPosition();
     
     comboDisplay.classList.remove('show');
     gameArea.classList.remove('frozen-effect');
     document.querySelectorAll('.falling-item').forEach(item => item.remove());
+    document.querySelectorAll('.float-text').forEach(el => el.remove());
+    document.querySelectorAll('.particle').forEach(el => el.remove());
+
+    // ==========================================
+    // 👇 终极指令：旧猫灰飞烟灭，生成全新猫咪 👇
+    // ==========================================
+    if (cat && cat.parentNode) cat.parentNode.removeChild(cat);
+    if (catShadow && catShadow.parentNode) catShadow.parentNode.removeChild(catShadow);
+
+    catShadow = document.createElement('div');
+    catShadow.id = 'cat-shadow';
+    catShadow.style.left = '50%';
+    gameArea.appendChild(catShadow);
+
+    cat = document.createElement('img');
+    cat.id = 'cat';
+    cat.src = `assets/cats/cat${selectedSkinLevel}.png`;
+    cat.style.left = '50%'; 
+    cat.classList.add('cat-spawn-anim'); // 👈 改用平滑出场动画
     
+    gameArea.appendChild(cat);
+    
+    gameArea.appendChild(cat);
+    
+    gameArea.appendChild(cat);
+    // ==========================================
+
     startScreen.classList.remove('active');
     gameOverScreen.classList.remove('active');
     gameScreen.classList.add('active');
@@ -163,6 +186,11 @@ function endGame(isToxic) {
     isPlaying = false;
     clearInterval(spawnLoop);
     
+    // 👇 游戏结束时，直接销毁猫咪 👇
+    if (cat && cat.parentNode) cat.parentNode.removeChild(cat);
+    if (catShadow && catShadow.parentNode) catShadow.parentNode.removeChild(catShadow);
+    // 👆 ------------------------ 👆
+
     finalScoreDisplay.innerText = score;
     gameOverReason.innerText = isToxic ? "You ate too much toxic food!" : "Game Over!";
     
@@ -171,7 +199,7 @@ function endGame(isToxic) {
         localStorage.setItem('mahuHighScore', highestScore);
         maxUnlockedLevel = Math.min(Math.floor(highestScore / 100) + 1, totalSkins);
     }
-    updateMainCat(); // 实时刷新主界面最高分
+    updateMainCat();
 
     unlockedCatImg.src = `assets/cats/cat${selectedSkinLevel}.png`;
     
@@ -193,6 +221,12 @@ function quitGame() {
     isPlaying = false;
     clearInterval(spawnLoop);
     document.querySelectorAll('.falling-item').forEach(item => item.remove());
+    
+    // 👇 退出游戏时，直接销毁猫咪 👇
+    if (cat && cat.parentNode) cat.parentNode.removeChild(cat);
+    if (catShadow && catShadow.parentNode) catShadow.parentNode.removeChild(catShadow);
+    // 👆 ------------------------ 👆
+
     gameScreen.classList.remove('active');
     startScreen.classList.add('active');
     
@@ -420,8 +454,8 @@ function createFloatText(x, y, text, isToxic) {
 }
 
 function updateCatPosition() {
-    cat.style.left = catPosition + '%';
-    catShadow.style.left = catPosition + '%';
+    if (cat) cat.style.left = catPosition + '%';
+    if (catShadow) catShadow.style.left = catPosition + '%';
 }
 
 document.addEventListener('keydown', (e) => {
@@ -459,63 +493,90 @@ document.addEventListener('touchend', (e) => {
     updateCatPosition();
 }, { passive: false });
 
-async function initCamera() {
-    try {
-        const vision = await FilesetResolver.forVisionTasks(
-            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.8/wasm"
-        );
-        
-        handLandmarker = await HandLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: "assets/hand_landmarker.task", delegate: "GPU" },
-            runningMode: "VIDEO", numHands: 1,
-            minHandDetectionConfidence: 0.6,
-            minHandPresenceConfidence: 0.6,
-            minTrackingConfidence: 0.6
+// ==========================================
+// 体感摄像头与绝对静止的倒计时
+// ==========================================
+let hasSeenInstructionThisSession = false; 
+
+async function loadAIModels() {
+    const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.8/wasm"
+    );
+    
+    handLandmarker = await HandLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: "assets/hand_landmarker.task", delegate: "GPU" },
+        runningMode: "VIDEO", numHands: 1
+    });
+
+    faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: "assets/face_landmarker.task", delegate: "GPU" },
+        runningMode: "VIDEO", numFaces: 1
+    });
+
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    webcam.srcObject = stream;
+    await webcam.play();
+    webcamRunning = true;
+}
+
+function initCamera() {
+    isPlaying = false;
+    clearInterval(spawnLoop);
+    document.querySelectorAll('.falling-item').forEach(item => item.remove());
+    scoreDisplay.innerText = "0";
+    hpDisplay.innerText = "3";
+
+    if (hasSeenInstructionThisSession) {
+        loadAIModels().then(() => {
+            startCameraBtn.innerText = "Camera Mode";
+            playSound('start');
+            startGame(); 
+            detectHandsAndFace();
+        }).catch(err => {
+            alert("Camera error:\n" + err);
+            startCameraBtn.innerText = "Camera Mode";
+            quitGame();
         });
+    } else {
+        cameraInstructionOverlay.classList.remove('hide-fade');
+        cameraInstructionOverlay.classList.add('show');
 
-        faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: "assets/face_landmarker.task", delegate: "GPU" },
-            runningMode: "VIDEO", numFaces: 1
-        });
-
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        webcam.srcObject = stream;
-        await webcam.play();
-        webcamRunning = true;
-
-        const hasSeenInstruction = localStorage.getItem('hasSeenCameraInstruction');
-        
-        if (hasSeenInstruction) {
-            startGame();
-        } else {
-            cameraInstructionOverlay.classList.add('show');
-            
-            const autoHideTimer = setTimeout(() => {
-                dismissInstruction();
-            }, 3000); 
-        }
-
-        detectHandsAndFace();
-    } catch (err) {
-        alert("Camera failed to start. Please allow permissions.\n" + err);
-        startCameraBtn.innerText = "Camera Mode";
-        gameScreen.classList.remove('active');
-        startScreen.classList.add('active');
-        cameraInstructionOverlay.classList.remove('show');
+        cameraTimer = setTimeout(() => {
+            startGameFromCamera();
+        }, 3000); 
     }
 }
 
-function dismissInstruction() {
+function startGameFromCamera() {
     if (!cameraInstructionOverlay.classList.contains('show')) return;
     
-    cameraInstructionOverlay.classList.remove('show');
-    localStorage.setItem('hasSeenCameraInstruction', 'true'); 
-    playSound('start');
-    startGame(); 
+    clearTimeout(cameraTimer);
+    cameraInstructionOverlay.classList.add('hide-fade');
+    hasSeenInstructionThisSession = true; 
+    
+    setTimeout(() => {
+        cameraInstructionOverlay.classList.remove('show');
+        startCameraBtn.innerText = "Loading AI...";
+        
+        loadAIModels().then(() => {
+            startCameraBtn.innerText = "Camera Mode";
+            playSound('start');
+            startGame(); 
+            detectHandsAndFace();
+        }).catch(err => {
+            alert("Camera error:\n" + err);
+            startCameraBtn.innerText = "Camera Mode";
+            quitGame();
+        });
+    }, 300); 
 }
 
-let isHandControlActive = false;
+document.getElementById('understand-btn').onclick = (e) => {
+    e.preventDefault();
+    startGameFromCamera(); 
+};
 
+let isHandControlActive = false;
 function detectHandsAndFace() {
     if (!webcamRunning) return;
 
@@ -570,10 +631,11 @@ startCameraBtn.addEventListener('click', () => {
     startScreen.classList.remove('active');
     gameScreen.classList.add('active');
     
-    cameraInstructionOverlay.classList.add('show');
-    startCameraBtn.innerText = "Loading AI...";
+    document.querySelectorAll('.falling-item').forEach(item => item.remove());
+    scoreDisplay.innerText = "0";
+    hpDisplay.innerText = "3";
     
-    initCamera().catch(err => console.error(err));
+    initCamera();
 });
 
 startBtn.addEventListener('click', () => { 
@@ -602,47 +664,21 @@ function nextBackground() {
     playSound('button'); 
 }
 
-settingsBtn.addEventListener('click', () => {
-    playSound('button');
-    settingsModal.classList.add('show');
-});
-overSettingsBtn.addEventListener('click', () => {
-    playSound('button');
-    settingsModal.classList.add('show');
-});
-
-closeSettingsBtn.addEventListener('click', () => {
-    playSound('button');
-    settingsModal.classList.remove('show');
-});
-
-openGalleryBtn.addEventListener('click', () => {
-    playSound('button');
-    renderGallery(); 
-    galleryModal.classList.add('show');
-});
-
+settingsBtn.addEventListener('click', () => { playSound('button'); settingsModal.classList.add('show'); });
+overSettingsBtn.addEventListener('click', () => { playSound('button'); settingsModal.classList.add('show'); });
+closeSettingsBtn.addEventListener('click', () => { playSound('button'); settingsModal.classList.remove('show'); });
+openGalleryBtn.addEventListener('click', () => { playSound('button'); renderGallery(); galleryModal.classList.add('show'); });
+closeGalleryBtn.addEventListener('click', () => { playSound('button'); galleryModal.classList.remove('show'); });
 nextBgBtn.addEventListener('click', nextBackground);
 
-uploadBgBtn.addEventListener('click', () => {
-    playSound('button');
-    bgUpload.click();
-});
-
+uploadBgBtn.addEventListener('click', () => { playSound('button'); bgUpload.click(); });
 bgUpload.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
         const reader = new FileReader();
-        reader.onload = (event) => {
-            applyBackgroundToAll(event.target.result); 
-        };
+        reader.onload = (event) => { applyBackgroundToAll(event.target.result); };
         reader.readAsDataURL(file);
     }
-});
-
-closeGalleryBtn.addEventListener('click', () => {
-    playSound('button');
-    galleryModal.classList.remove('show');
 });
 
 quitBtn.addEventListener('click', () => { playSound('button'); quitGame(); }); 
@@ -652,7 +688,6 @@ mainMenuBtn.addEventListener('click', () => {
     startScreen.classList.add('active');
 });
 
-// 音量滑块和静音按钮事件
 volumeSlider.addEventListener('input', (e) => {
     savedVolume = parseFloat(e.target.value);
     localStorage.setItem('mahuVolume', savedVolume);
@@ -670,13 +705,11 @@ volumeSlider.addEventListener('input', (e) => {
 muteBtn.addEventListener('click', () => {
     isMuted = !isMuted;
     localStorage.setItem('mahuMuted', isMuted);
-    
     if (!isMuted && savedVolume === 0) {
         savedVolume = 0.5;
         volumeSlider.value = 0.5;
         localStorage.setItem('mahuVolume', savedVolume);
     }
-    
     updateVolume();
     playSound('button');
 });
@@ -685,8 +718,4 @@ function gameTick() {
     if (isPlaying) checkCollision();
     requestAnimationFrame(gameTick);
 }
-// 确保按钮点击事件绑定成功
-understandBtn.addEventListener('click', () => {
-    dismissInstruction();
-});
 gameTick();

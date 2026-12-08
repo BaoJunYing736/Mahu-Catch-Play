@@ -5,7 +5,6 @@ const gameScreen = document.getElementById('game-screen');
 const gameOverScreen = document.getElementById('game-over-screen');
 const startBtn = document.getElementById('start-btn');
 const mainMenuBtn = document.getElementById('main-menu-btn'); 
-// 👇 注意：这里必须改成 let，因为我们要动态替换它
 let cat = document.getElementById('cat');
 let catShadow = document.getElementById('cat-shadow');
 
@@ -55,6 +54,7 @@ let currentSpeed = 2.2;
 let spawnInterval = 800; 
 let combo = 1;
 let isFrozen = false;
+let freezeOriginalSpeed = null;
 
 let faceLandmarker = null;
 let handLandmarker = null;
@@ -76,7 +76,6 @@ let isMuted = localStorage.getItem('mahuMuted') === 'true';
 let savedVolume = parseFloat(localStorage.getItem('mahuVolume')) || 0.5;
 
 function updateMainCat() {
-    if (cat) cat.src = `assets/cats/cat${selectedSkinLevel}.png`;
     highScoreDisplay.innerText = `Best Score: ${highestScore}`;
     volumeSlider.value = savedVolume;
     muteBtn.innerText = isMuted || savedVolume === 0 ? '🔇' : '🔊';
@@ -102,22 +101,29 @@ updateVolume();
 function playSound(soundName) {
     if (sounds[soundName]) {
         const soundClone = sounds[soundName].cloneNode();
+        soundClone.volume = isMuted ? 0 : savedVolume;
         soundClone.play().catch(e => console.log("Audio error:", e));
     }
 }
 
 const normalFoods = [
-    { img: "assets/jerky.png", points: 2, sound: 'good' },
-    { img: "assets/canned_food.png", points: 1, sound: 'good' },
-    { img: "assets/cat_food.png", points: 1, sound: 'normal' },
-    { img: "assets/dried.png", points: 1, sound: 'normal' }
+    { img: "assets/jerky.webp", points: 2, sound: 'good' },
+    { img: "assets/canned_food.webp", points: 1, sound: 'good' },
+    { img: "assets/cat_food.webp", points: 1, sound: 'normal' },
+    { img: "assets/dried.webp", points: 1, sound: 'normal' }
 ];
 
 const toxicFoods = [
-    { img: "assets/chocolate.png", isToxic: true }, 
-    { img: "assets/grape.png", isToxic: true }, 
-    { img: "assets/lily.png", isToxic: true }  
+    { img: "assets/chocolate.webp", isToxic: true }, 
+    { img: "assets/grape.webp", isToxic: true }, 
+    { img: "assets/lily.webp", isToxic: true }  
 ];
+
+// 这里完全使用 left 控制，不搞花里胡哨的 transform
+function updateCatPosition() {
+    if (cat) cat.style.left = catPosition + '%';
+    if (catShadow) catShadow.style.left = catPosition + '%';
+}
 
 function startGame() {
     score = 0;
@@ -127,6 +133,7 @@ function startGame() {
     spawnInterval = 800;
     combo = 1;
     isFrozen = false;
+    freezeOriginalSpeed = null;
     
     scoreDisplay.innerText = score;
     hpDisplay.innerText = hp;
@@ -137,9 +144,6 @@ function startGame() {
     document.querySelectorAll('.float-text').forEach(el => el.remove());
     document.querySelectorAll('.particle').forEach(el => el.remove());
 
-    // ==========================================
-    // 👇 终极指令：旧猫灰飞烟灭，生成全新猫咪 👇
-    // ==========================================
     if (cat && cat.parentNode) cat.parentNode.removeChild(cat);
     if (catShadow && catShadow.parentNode) catShadow.parentNode.removeChild(catShadow);
 
@@ -150,16 +154,11 @@ function startGame() {
 
     cat = document.createElement('img');
     cat.id = 'cat';
-    cat.src = `assets/cats/cat${selectedSkinLevel}.png`;
+    cat.src = `assets/cats/cat${selectedSkinLevel}.webp`;
     cat.style.left = '50%'; 
-    cat.classList.add('cat-spawn-anim'); // 👈 改用平滑出场动画
+    cat.classList.add('cat-spawn-anim');
     
     gameArea.appendChild(cat);
-    
-    gameArea.appendChild(cat);
-    
-    gameArea.appendChild(cat);
-    // ==========================================
 
     startScreen.classList.remove('active');
     gameOverScreen.classList.remove('active');
@@ -186,10 +185,10 @@ function endGame(isToxic) {
     isPlaying = false;
     clearInterval(spawnLoop);
     
-    // 👇 游戏结束时，直接销毁猫咪 👇
     if (cat && cat.parentNode) cat.parentNode.removeChild(cat);
     if (catShadow && catShadow.parentNode) catShadow.parentNode.removeChild(catShadow);
-    // 👆 ------------------------ 👆
+    cat = null;
+    catShadow = null;
 
     finalScoreDisplay.innerText = score;
     gameOverReason.innerText = isToxic ? "You ate too much toxic food!" : "Game Over!";
@@ -199,9 +198,13 @@ function endGame(isToxic) {
         localStorage.setItem('mahuHighScore', highestScore);
         maxUnlockedLevel = Math.min(Math.floor(highestScore / 100) + 1, totalSkins);
     }
+    if (selectedSkinLevel > maxUnlockedLevel) {
+        selectedSkinLevel = maxUnlockedLevel;
+        localStorage.setItem('mahuSelectedSkin', selectedSkinLevel);
+    }
     updateMainCat();
 
-    unlockedCatImg.src = `assets/cats/cat${selectedSkinLevel}.png`;
+    unlockedCatImg.src = `assets/cats/cat${selectedSkinLevel}.webp`;
     
     if (maxUnlockedLevel === totalSkins) {
         unlockMessage.innerText = `All 9 Mahu Unlocked!`;
@@ -222,10 +225,10 @@ function quitGame() {
     clearInterval(spawnLoop);
     document.querySelectorAll('.falling-item').forEach(item => item.remove());
     
-    // 👇 退出游戏时，直接销毁猫咪 👇
     if (cat && cat.parentNode) cat.parentNode.removeChild(cat);
     if (catShadow && catShadow.parentNode) catShadow.parentNode.removeChild(catShadow);
-    // 👆 ------------------------ 👆
+    cat = null;
+    catShadow = null;
 
     gameScreen.classList.remove('active');
     startScreen.classList.add('active');
@@ -273,7 +276,7 @@ function spawnItem() {
 }
 
 function checkCollision() {
-    if (!isPlaying) return;
+    if (!isPlaying || !cat) return;
 
     const catRect = cat.getBoundingClientRect();
     const gameAreaRect = gameArea.getBoundingClientRect(); 
@@ -345,7 +348,7 @@ function checkCollision() {
                     comboDisplay.classList.add('show');
                 }
 
-                if (score > 15 && currentSpeed > 1.0) {
+                if (score > 15 && currentSpeed > 1.0 && !isFrozen) {
                     currentSpeed -= 0.05; 
                     spawnInterval = Math.max(350, spawnInterval - 15); 
                     startSpawnLoop(); 
@@ -372,7 +375,7 @@ function renderGallery() {
         }
 
         const img = document.createElement('img');
-        img.src = `assets/cats/cat${i}.png`;
+        img.src = `assets/cats/cat${i}.webp`;
         div.appendChild(img);
 
         div.addEventListener('click', () => {
@@ -391,7 +394,10 @@ function renderGallery() {
     }
 }
 
+// 触发动画的函数
 function triggerCatAnim(type) {
+    if (!cat) return;
+    // 必须移除类并强制回流，否则同一个动画连续触发不会生效
     cat.classList.remove('cat-eat-anim', 'cat-hurt-anim');
     void cat.offsetWidth; 
     if (type === 'eat') cat.classList.add('cat-eat-anim');
@@ -429,12 +435,13 @@ function activateFreeze() {
         item.style.animationDuration = '4s'; 
     });
     
-    const originalSpeed = currentSpeed;
+    freezeOriginalSpeed = currentSpeed;
     currentSpeed = 4.0; 
 
     setTimeout(() => {
         isFrozen = false;
-        currentSpeed = originalSpeed; 
+        currentSpeed = freezeOriginalSpeed; 
+        freezeOriginalSpeed = null;
         gameArea.classList.remove('frozen-effect');
     }, 3000); 
 }
@@ -451,11 +458,6 @@ function createFloatText(x, y, text, isToxic) {
     document.getElementById('float-container').appendChild(floatEl);
 
     setTimeout(() => { floatEl.remove(); }, 800);
-}
-
-function updateCatPosition() {
-    if (cat) cat.style.left = catPosition + '%';
-    if (catShadow) catShadow.style.left = catPosition + '%';
 }
 
 document.addEventListener('keydown', (e) => {
@@ -493,9 +495,6 @@ document.addEventListener('touchend', (e) => {
     updateCatPosition();
 }, { passive: false });
 
-// ==========================================
-// 体感摄像头与绝对静止的倒计时
-// ==========================================
 let hasSeenInstructionThisSession = false; 
 
 async function loadAIModels() {
@@ -523,6 +522,8 @@ function initCamera() {
     isPlaying = false;
     clearInterval(spawnLoop);
     document.querySelectorAll('.falling-item').forEach(item => item.remove());
+    score = 0;
+    hp = 3;
     scoreDisplay.innerText = "0";
     hpDisplay.innerText = "3";
 
@@ -646,7 +647,7 @@ startBtn.addEventListener('click', () => {
 
 const allScreens = document.querySelectorAll('.screen'); 
 const builtInBackgrounds = [
-    'assets/bg1.png', 'assets/bg2.png', 'assets/bg3.png',
+    'assets/bg1.webp', 'assets/bg2.webp', 'assets/bg3.webp',
     'assets/bg4.jpg', 'assets/bg5.jpg', 'assets/bg6.jpg'
 ];
 let currentBgIndex = 0;

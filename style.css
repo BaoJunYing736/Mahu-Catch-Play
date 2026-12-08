@@ -121,7 +121,6 @@ button:active { transform: translateY(4px); box-shadow: 0 0 0 #cc7a00; }
 }
 .secondary-btn:hover { background-color: #8a6755; }
 
-/* 主菜单垂直按钮 */
 .main-menu-buttons {
     display: flex;
     flex-direction: column;
@@ -138,7 +137,6 @@ button:active { transform: translateY(4px); box-shadow: 0 0 0 #cc7a00; }
     font-size: 18px;
 }
 
-/* 结束页网格 */
 .grid-2x2 {
     display: grid;
     grid-template-columns: 1fr 1fr; 
@@ -158,7 +156,6 @@ button:active { transform: translateY(4px); box-shadow: 0 0 0 #cc7a00; }
     font-size: 18px; 
 }
 
-/* 独立设置面板 */
 .settings-content { padding: 40px 50px; }
 
 .settings-menu-buttons {
@@ -192,7 +189,6 @@ button:active { transform: translateY(4px); box-shadow: 0 0 0 #cc7a00; }
 
 .close-btn-style { width: 120px !important; }
 
-/* 音量控制样式 */
 .volume-control {
     display: flex;
     align-items: center;
@@ -234,7 +230,6 @@ input[type=range]::-webkit-slider-thumb {
     box-shadow: 0 2px 5px rgba(0,0,0,0.2);
 }
 
-/* 其他 UI 元素 */
 .peek-cat {
     position: absolute;
     top: -75px; right: 60px; width: 160px; 
@@ -263,7 +258,6 @@ input[type=range]::-webkit-slider-thumb {
 #tracking-warning.show { display: block; }
 @keyframes pulse-warning { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.05); } }
 
-/* 👇 核心修复：提示遮罩层加上了防穿透和渐隐效果 👇 */
 #camera-instruction-overlay {
     position: absolute; top: 0; left: 0; width: 100%; height: 100%;
     background-color: rgba(255, 255, 255, 0.95); 
@@ -280,16 +274,68 @@ input[type=range]::-webkit-slider-thumb {
 #camera-instruction-overlay p { font-size: 20px; color: #6b4b3a; margin-bottom: 10px; }
 
 #floor { position: absolute; bottom: 0; left: 0; width: 100%; height: 30px; background-color: #e0cbb5; border-top: 4px solid #d4bca6; z-index: 3; }
-#cat { width: 120px; position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); transition: left 0.1s; z-index: 5; }
-#cat-shadow { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); width: 90px; height: 20px; background-color: rgba(0, 0, 0, 0.15); border-radius: 50%; z-index: 4; transition: left 0.1s, width 0.2s; }
 
-@keyframes cat-bounce { 0% { transform: translateX(-50%) scale(1, 1); } 30% { transform: translateX(-50%) scale(0.9, 1.1) translateY(0px); } 60% { transform: translateX(-50%) scale(1.1, 0.9) translateY(-30px); } 100% { transform: translateX(-50%) scale(1, 1); } }
-.cat-eat-anim { animation: cat-bounce 0.4s ease-out; }
-@keyframes cat-hurt {
-    0%, 100% { filter: none; }
-    50% { filter: brightness(0.5) sepia(1) hue-rotate(-50deg) saturate(5); }
+/* ================= 核心猫咪定位与动画修复 ================= */
+#cat { 
+    width: 120px; 
+    position: absolute; 
+    bottom: 20px; 
+    left: 50%; 
+    transform: translateX(-50%); 
+    transition: left 0.1s; /* 正常移动过渡 */
+    z-index: 5; 
 }
-.cat-hurt-anim { animation: cat-hurt 0.4s ease-in-out; }
+#cat-shadow { 
+    position: absolute; 
+    bottom: 10px; 
+    left: 50%; 
+    transform: translateX(-50%); 
+    width: 90px; height: 20px; 
+    background-color: rgba(0, 0, 0, 0.15); 
+    border-radius: 50%; 
+    z-index: 4; 
+    transition: left 0.1s; 
+}
+.cat-eat-anim {
+    transition: none !important; 
+    animation: cat-jump 0.5s cubic-bezier(0.25, 1, 0.5, 1) !important;
+}
+@keyframes cat-jump {
+    0%   { transform: translateX(-50%) translateY(0); }
+    30%  { transform: translateX(-50%) translateY(-60px); } /* 高高跳起 */
+    60%  { transform: translateX(-50%) translateY(0); }     /* 快速落下 */
+    80%  { transform: translateX(-50%) translateY(-15px); } /* 自然的小反弹 */
+    100% { transform: translateX(-50%) translateY(0); }
+}
+@keyframes cat-jump {
+    0%   { transform: translateX(-50%) translateY(0) scale(1, 1); }
+    15%  { transform: translateX(-50%) translateY(0) scale(1.1, 0.85); }   /* 下蹲蓄力 */
+    40%  { transform: translateX(-50%) translateY(-65px) scale(0.95, 1.05); } /* 到达最高点，稍微拉长 */
+    75%  { transform: translateX(-50%) translateY(0) scale(1.05, 0.9); }   /* 落地轻微挤压 */
+    90%  { transform: translateX(-50%) translateY(-5px) scale(0.98, 1.02); } /* 微小回弹 */
+    100% { transform: translateX(-50%) translateY(0) scale(1, 1); }
+}
+
+.cat-hurt-anim {
+    animation: cat-red 0.5s ease-in-out !important;
+}
+@keyframes cat-red {
+    0%   { filter: none; transform: translateX(-50%) scale(1); }
+    /* 温和变红：增加红色调，稍微变暗一点点，放大1.15倍 */
+    20%  { filter: sepia(1) hue-rotate(-50deg) saturate(2.5) brightness(0.9); transform: translateX(-50%) scale(1.15); }
+    80%  { filter: sepia(1) hue-rotate(-50deg) saturate(2.5) brightness(0.9); transform: translateX(-50%) scale(1.15); }
+    100% { filter: none; transform: translateX(-50%) scale(1); }
+}
+/* 新猫咪出场动画 */
+@keyframes cat-spawn {
+    0% { transform: translateX(-50%) scale(0); opacity: 0; }
+    60% { transform: translateX(-50%) scale(1.2); opacity: 1; }
+    100% { transform: translateX(-50%) scale(1); opacity: 1; }
+}
+.cat-spawn-anim {
+    animation: cat-spawn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+/* ======================================================== */
 
 #score-board { position: absolute; top: 20px; left: 20px; font-size: 24px; font-weight: bold; z-index: 10; background-color: rgba(255, 255, 255, 0.8); padding: 10px 20px; border-radius: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); display: flex; align-items: center; }
 #combo-display { position: absolute; top: 15%; left: 50%; transform: translateX(-50%); font-size: 36px; font-weight: 900; color: #ff5722; text-shadow: 2px 2px 0 #fff, -2px -2px 0 #fff; z-index: 10; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; }
@@ -336,23 +382,4 @@ input[type=range]::-webkit-slider-thumb {
     .skin-item img { width: 60px; height: 60px; }
     #camera-preview-container { width: 100px; height: 80px; top: 10px; right: 10px; }
     #face-guide { font-size: 8px; }
-}
-/* 新猫咪出场动画 */
-@keyframes cat-spawn {
-    0% {
-        transform: translateX(-50%) scale(0); /* 初始体积为0，完全看不见 */
-        opacity: 0;
-    }
-    60% {
-        transform: translateX(-50%) scale(1.2); /* 弹出来时稍微放大一点点，增加Q弹感 */
-        opacity: 1;
-    }
-    100% {
-        transform: translateX(-50%) scale(1); /* 恢复到正常大小 */
-        opacity: 1;
-    }
-}
-
-.cat-spawn-anim {
-    animation: cat-spawn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }

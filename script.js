@@ -107,19 +107,18 @@ function playSound(soundName) {
 }
 
 const normalFoods = [
-    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/jerky.webp", points: 2, sound: 'good' },
-    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713564/canned_food.webp", points: 1, sound: 'good' },
-    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/cat_food.webp", points: 1, sound: 'normal' },
-    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/dried.webp", points: 1, sound: 'normal' }
+    { img: "assets/jerky.webp", points: 2, sound: 'good' },
+    { img: "assets/canned_food.webp", points: 1, sound: 'good' },
+    { img: "assets/cat_food.webp", points: 1, sound: 'normal' },
+    { img: "assets/dried.webp", points: 1, sound: 'normal' }
 ];
 
 const toxicFoods = [
-    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/chocolate.webp", isToxic: true }, 
-    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/grape.webp", isToxic: true }, 
-    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/lily.webp", isToxic: true }  
+    { img: "assets/chocolate.webp", isToxic: true }, 
+    { img: "assets/grape.webp", isToxic: true }, 
+    { img: "assets/lily.webp", isToxic: true }  
 ];
 
-// 这里完全使用 left 控制，不搞花里胡哨的 transform
 function updateCatPosition() {
     if (cat) cat.style.left = catPosition + '%';
     if (catShadow) catShadow.style.left = catPosition + '%';
@@ -154,7 +153,7 @@ function startGame() {
 
     cat = document.createElement('img');
     cat.id = 'cat';
-    cat.src = `https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/cat${selectedSkinLevel}.webp`;
+    cat.src = `assets/cats/cat${selectedSkinLevel}.webp`;
     cat.style.left = '50%'; 
     cat.classList.add('cat-spawn-anim');
     
@@ -204,7 +203,7 @@ function endGame(isToxic) {
     }
     updateMainCat();
 
-    unlockedCatImg.src = `https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/cat${selectedSkinLevel}.webp`;
+    unlockedCatImg.src = `assets/cats/cat${selectedSkinLevel}.webp`;
     
     if (maxUnlockedLevel === totalSkins) {
         unlockMessage.innerText = `All 9 Mahu Unlocked!`;
@@ -375,7 +374,7 @@ function renderGallery() {
         }
 
         const img = document.createElement('img');
-        img.src = `https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/cat${i}.webp`;
+        img.src = `assets/cats/cat${i}.webp`;
         div.appendChild(img);
 
         div.addEventListener('click', () => {
@@ -394,10 +393,8 @@ function renderGallery() {
     }
 }
 
-// 触发动画的函数
 function triggerCatAnim(type) {
     if (!cat) return;
-    // 必须移除类并强制回流，否则同一个动画连续触发不会生效
     cat.classList.remove('cat-eat-anim', 'cat-hurt-anim');
     void cat.offsetWidth; 
     if (type === 'eat') cat.classList.add('cat-eat-anim');
@@ -440,7 +437,9 @@ function activateFreeze() {
 
     setTimeout(() => {
         isFrozen = false;
-        currentSpeed = freezeOriginalSpeed; 
+        if (currentSpeed === 4.0) {
+            currentSpeed = freezeOriginalSpeed; 
+        }
         freezeOriginalSpeed = null;
         gameArea.classList.remove('frozen-effect');
     }, 3000); 
@@ -647,8 +646,8 @@ startBtn.addEventListener('click', () => {
 
 const allScreens = document.querySelectorAll('.screen'); 
 const builtInBackgrounds = [
-    'https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713552/bg1.webp', 'https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713552/bg2.webp', 'https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713552/bg3.webp',
-    'https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713552/bg4.webp', 'https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713553/bg5.webp', 'https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713553/bg6.webp'
+    'assets/bg1.webp', 'assets/bg2.webp', 'assets/bg3.webp',
+    'assets/bg4.jpg', 'assets/bg5.jpg', 'assets/bg6.jpg'
 ];
 let currentBgIndex = 0;
 

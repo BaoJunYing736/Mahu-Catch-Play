@@ -648,7 +648,7 @@ startBtn.addEventListener('click', () => {
 const allScreens = document.querySelectorAll('.screen'); 
 const builtInBackgrounds = [
     'assets/bg1.webp', 'assets/bg2.webp', 'assets/bg3.webp',
-    'assets/bg4.jpg', 'assets/bg5.jpg', 'assets/bg6.jpg'
+    'assets/bg4.webp', 'assets/bg5.webp', 'assets/bg6.webp'
 ];
 let currentBgIndex = 0;
 

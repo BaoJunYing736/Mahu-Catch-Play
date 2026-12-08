@@ -107,16 +107,16 @@ function playSound(soundName) {
 }
 
 const normalFoods = [
-    { img: "assets/jerky.webp", points: 2, sound: 'good' },
-    { img: "assets/canned_food.webp", points: 1, sound: 'good' },
-    { img: "assets/cat_food.webp", points: 1, sound: 'normal' },
-    { img: "assets/dried.webp", points: 1, sound: 'normal' }
+    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/jerky.webp", points: 2, sound: 'good' },
+    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713564/canned_food.webp", points: 1, sound: 'good' },
+    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/cat_food.webp", points: 1, sound: 'normal' },
+    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/dried.webp", points: 1, sound: 'normal' }
 ];
 
 const toxicFoods = [
-    { img: "assets/chocolate.webp", isToxic: true }, 
-    { img: "assets/grape.webp", isToxic: true }, 
-    { img: "assets/lily.webp", isToxic: true }  
+    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/chocolate.webp", isToxic: true }, 
+    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/grape.webp", isToxic: true }, 
+    { img: "https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/lily.webp", isToxic: true }  
 ];
 
 // 这里完全使用 left 控制，不搞花里胡哨的 transform
@@ -154,7 +154,7 @@ function startGame() {
 
     cat = document.createElement('img');
     cat.id = 'cat';
-    cat.src = `assets/cats/cat${selectedSkinLevel}.webp`;
+    cat.src = `https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/cat${selectedSkinLevel}.webp`;
     cat.style.left = '50%'; 
     cat.classList.add('cat-spawn-anim');
     
@@ -204,7 +204,7 @@ function endGame(isToxic) {
     }
     updateMainCat();
 
-    unlockedCatImg.src = `assets/cats/cat${selectedSkinLevel}.webp`;
+    unlockedCatImg.src = `https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/cat${selectedSkinLevel}.webp`;
     
     if (maxUnlockedLevel === totalSkins) {
         unlockMessage.innerText = `All 9 Mahu Unlocked!`;
@@ -375,7 +375,7 @@ function renderGallery() {
         }
 
         const img = document.createElement('img');
-        img.src = `assets/cats/cat${i}.webp`;
+        img.src = `https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713539/cat${i}.webp`;
         div.appendChild(img);
 
         div.addEventListener('click', () => {
@@ -647,8 +647,8 @@ startBtn.addEventListener('click', () => {
 
 const allScreens = document.querySelectorAll('.screen'); 
 const builtInBackgrounds = [
-    'assets/bg1.webp', 'assets/bg2.webp', 'assets/bg3.webp',
-    'assets/bg4.webp', 'assets/bg5.webp', 'assets/bg6.webp'
+    'https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713552/bg1.webp', 'https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713552/bg2.webp', 'https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713552/bg3.webp',
+    'https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713552/bg4.webp', 'https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713553/bg5.webp', 'https://res.cloudinary.com/fc2ih0vt/image/upload/v1796713553/bg6.webp'
 ];
 let currentBgIndex = 0;
 
